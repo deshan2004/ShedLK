@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import React, { useEffect, useRef } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import MapView, { Marker, UrlTile } from 'react-native-maps';
 import { Crosshair, Fuel, List, Map as MapIcon } from 'lucide-react-native';
 import { getStationMarkerColor, MARKER_HEX } from '@/src/constants/fuel';
 import type { FuelType, Station } from '@/src/types/database';
@@ -9,6 +9,7 @@ import type { Coordinates } from '@/src/hooks/useLocation';
 interface StationMapProps {
   stations: Station[];
   userLocation: Coordinates;
+  focusRegion?: Coordinates | null;
   selectedFuel: FuelType | null;
   onSelectStation: (station: Station) => void;
   onSwitchToList: () => void;
@@ -35,12 +36,26 @@ function LegendPin({ color }: { color: string }) {
 export function StationMap({
   stations,
   userLocation,
+  focusRegion,
   selectedFuel,
   onSelectStation,
   onSwitchToList,
   onRecenter,
 }: StationMapProps) {
   const mapRef = useRef<MapView | null>(null);
+
+  useEffect(() => {
+    if (!focusRegion) return;
+    mapRef.current?.animateToRegion(
+      {
+        latitude: focusRegion.latitude,
+        longitude: focusRegion.longitude,
+        latitudeDelta: 0.06,
+        longitudeDelta: 0.06,
+      },
+      550
+    );
+  }, [focusRegion]);
 
   const handleRecenter = async () => {
     const coords = await onRecenter();
@@ -59,7 +74,7 @@ export function StationMap({
     <View className="flex-1 relative">
       <MapView
         ref={mapRef}
-        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+        mapType="none"
         style={{ flex: 1 }}
         showsUserLocation
         showsMyLocationButton={false}
@@ -70,6 +85,11 @@ export function StationMap({
           longitudeDelta: 0.08,
         }}
       >
+        <UrlTile
+          urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maximumZ={19}
+          flipY={false}
+        />
         {stations.map((station) => {
           const state = getStationMarkerColor(
             station.fuel_statuses,

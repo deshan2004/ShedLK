@@ -33,7 +33,12 @@ CREATE INDEX stations_location_gix ON public.stations USING GIST (location);
 CREATE TABLE public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name TEXT,
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'shed_manager')),
+  email TEXT,
+  phone TEXT,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'shed_manager', 'admin')),
+  requested_role TEXT NOT NULL DEFAULT 'user' CHECK (requested_role IN ('user', 'shed_manager', 'admin')),
+  approval_status TEXT NOT NULL DEFAULT 'approved' CHECK (approval_status IN ('pending', 'approved', 'rejected')),
+  manager_request_data JSONB,
   assigned_station_id UUID REFERENCES public.stations(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -80,19 +85,48 @@ CREATE TABLE public.reports (
 -- 3. Triggers & Functions
 -- ============================================================================
 
--- Auto-create profile on new user signup (always defaults to 'user')
+-- Auto-create profile on new user signup (always defaults role to 'user')
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  req_role TEXT;
+  req_status TEXT;
 BEGIN
-  INSERT INTO public.profiles (id, full_name, role)
+  req_role := COALESCE(NEW.raw_user_meta_data->>'requested_role', 'user');
+  IF req_role NOT IN ('user', 'shed_manager') THEN
+    req_role := 'user';
+  END IF;
+
+  req_status := CASE WHEN req_role = 'shed_manager' THEN 'pending' ELSE 'approved' END;
+
+  INSERT INTO public.profiles (
+    id, full_name, email, phone, role, requested_role, approval_status, manager_request_data
+  )
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
-    'user'
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'phone', ''),
+    'user',
+    req_role,
+    req_status,
+    CASE
+      WHEN req_role = 'shed_manager' THEN
+        jsonb_build_object(
+          'station_company', NEW.raw_user_meta_data->>'station_company',
+          'station_name', NEW.raw_user_meta_data->>'station_name',
+          'station_city', NEW.raw_user_meta_data->>'station_city',
+          'station_latitude', (NEW.raw_user_meta_data->>'station_latitude')::DOUBLE PRECISION,
+          'station_longitude', (NEW.raw_user_meta_data->>'station_longitude')::DOUBLE PRECISION,
+          'dealer_registration_id', NEW.raw_user_meta_data->>'dealer_registration_id',
+          'manager_nic', NEW.raw_user_meta_data->>'manager_nic'
+        )
+      ELSE NULL
+    END
   );
   RETURN NEW;
 END;
@@ -334,6 +368,30 @@ CREATE POLICY "Authenticated users can submit reports"
 
 ALTER PUBLICATION supabase_realtime ADD TABLE public.fuel_status;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.stations;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.reports;
+
+-- ============================================================================
+-- 6B. Audit Logs Table & Automatic Triggers
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id UUID,
+  details JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Audit logs are readable by dashboard"
+  ON public.audit_logs FOR SELECT
+  USING (true);
+
+ALTER PUBLICATION supabase_realtime ADD TABLE public.audit_logs;
 
 -- ============================================================================
 -- 7. Seed Data: 5 Sri Lankan Fuel Stations (Colombo & Malabe)
@@ -386,6 +444,69 @@ WITH inserted_stations AS (
       6.9147,
       79.8778,
       NOW() + INTERVAL '6 hours'
+    ),
+    (
+      'CEYPETCO Peradeniya Road, Kandy',
+      'CEYPETCO',
+      'Peradeniya Road, Kandy',
+      'Kandy',
+      7.2836,
+      80.6256,
+      NOW() + INTERVAL '4 hours'
+    ),
+    (
+      'LIOC Galle Fort Junction',
+      'LIOC',
+      'Wakwella Road, Galle',
+      'Galle',
+      6.0402,
+      80.2170,
+      NOW() + INTERVAL '5 hours'
+    ),
+    (
+      'Sinopec Kurunegala Town Shed',
+      'Sinopec',
+      'Colombo Road, Kurunegala',
+      'Kurunegala',
+      7.4863,
+      80.3623,
+      NULL
+    ),
+    (
+      'RM Parks (Shell) Negombo',
+      'RM Parks (Shell)',
+      'Colombo - Chilaw Road, Negombo',
+      'Negombo',
+      7.2008,
+      79.8737,
+      NOW() + INTERVAL '3 hours'
+    ),
+    (
+      'CEYPETCO Anuradhapura New Town',
+      'CEYPETCO',
+      'Maithripala Senanayake Mawatha, Anuradhapura',
+      'Anuradhapura',
+      8.3114,
+      80.4037,
+      NOW() + INTERVAL '6 hours'
+    ),
+    (
+      'LIOC Matara Bus Stand Shed',
+      'LIOC',
+      'Anagarika Dharmapala Mawatha, Matara',
+      'Matara',
+      5.9485,
+      80.5353,
+      NOW() + INTERVAL '4 hours'
+    ),
+    (
+      'CEYPETCO Jaffna Central',
+      'CEYPETCO',
+      'Hospital Road, Jaffna',
+      'Jaffna',
+      9.6615,
+      80.0255,
+      NOW() + INTERVAL '7 hours'
     )
   RETURNING id, name
 )

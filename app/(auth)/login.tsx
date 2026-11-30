@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,9 +12,11 @@ import {
 import { Link, router } from 'expo-router';
 import { Eye, EyeOff, Fuel, Lock, Mail, MapPin } from 'lucide-react-native';
 import { ShedLogo } from '@/src/components/ShedLogo';
+import { useAppAlert } from '@/src/context/AlertContext';
 import { isSupabaseConfigured, supabase } from '@/src/lib/supabase';
 
 export default function LoginScreen() {
+  const { showAlert } = useAppAlert();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -23,46 +24,74 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert('Missing details', 'Please enter your email and password.');
+      showAlert({
+        title: 'Missing Details',
+        message: 'Please enter your email and password.',
+        variant: 'warning',
+      });
       return;
     }
     if (!isSupabaseConfigured) {
-      Alert.alert(
-        'Supabase Not Configured',
-        'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file first.'
-      );
+      showAlert({
+        title: 'Supabase Not Configured',
+        message:
+          'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file first.',
+        variant: 'error',
+      });
       return;
     }
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
 
       if (error) {
-        Alert.alert('Login failed', error.message);
+        showAlert({
+          title: 'Login Failed',
+          message: error.message,
+          variant: 'error',
+        });
         return;
       }
+
+      if (data.user) {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id)
+          .single();
+
+        if (profileData?.role === 'shed_manager') {
+          router.replace('/(manager)');
+          return;
+        }
+      }
+
       router.replace('/(tabs)');
     } catch (err) {
-      Alert.alert(
-        'Connection Error',
-        err instanceof Error
-          ? err.message
-          : 'Could not reach Supabase. Check your internet connection and .env keys.'
-      );
+      showAlert({
+        title: 'Connection Error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Could not reach Supabase. Check your internet connection and .env keys.',
+        variant: 'error',
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleGooglePress = () => {
-    Alert.alert(
-      'Google Sign-In',
-      'Configure Google OAuth provider in Supabase Dashboard → Authentication → Providers to enable Google Sign-In.'
-    );
+    showAlert({
+      title: 'Google Sign-In',
+      message:
+        'Configure Google OAuth provider in Supabase Dashboard → Authentication → Providers to enable Google Sign-In.',
+      variant: 'info',
+    });
   };
 
   return (
@@ -118,6 +147,9 @@ export default function LoginScreen() {
               className="flex-1 ml-3 text-slate-900 text-base"
               placeholder="Enter your password"
               placeholderTextColor="#94A3B8"
+              keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'default'}
+              autoCapitalize="none"
+              autoCorrect={false}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}

@@ -1,4 +1,6 @@
-export type UserRole = 'user' | 'shed_manager';
+export type UserRole = 'user' | 'shed_manager' | 'admin';
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
 export type FuelCompany =
   | 'CEYPETCO'
@@ -22,7 +24,20 @@ export type QueueLevel =
 export interface Profile {
   id: string;
   full_name: string | null;
+  email?: string | null;
+  phone?: string | null;
   role: UserRole;
+  requested_role?: UserRole | null;
+  approval_status?: ApprovalStatus | null;
+  manager_request_data?: {
+    station_company?: FuelCompany;
+    station_name?: string;
+    station_city?: string;
+    station_latitude?: number;
+    station_longitude?: number;
+    dealer_registration_id?: string;
+    manager_nic?: string;
+  } | null;
   assigned_station_id: string | null;
   created_at: string;
   updated_at: string;

@@ -1,14 +1,27 @@
 import React from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
-import { ArrowUpDown, Clock, Users } from 'lucide-react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { ArrowUpDown, Bookmark, Clock, Navigation, Users } from 'lucide-react-native';
 import {
   COMPANY_BADGE_COLORS,
   getStationMarkerColor,
 } from '@/src/constants/fuel';
+import {
+  SRI_LANKA_FUEL_PRICES,
+  usePreferences,
+} from '@/src/context/PreferencesContext';
+import { openStationNavigation } from '@/src/utils/geo';
 import type { FuelStatus, FuelType, Station } from '@/src/types/database';
 
 interface StationListProps {
   stations: Station[];
+  userLocation?: { latitude: number; longitude: number };
   selectedFuel: FuelType | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -47,22 +60,57 @@ function getDotColor(status?: FuelStatus): string {
 
 export function StationList({
   stations,
+  userLocation,
   selectedFuel,
   refreshing,
   onRefresh,
   onSelectStation,
 }: StationListProps) {
+  const { isFavorite, toggleFavorite, t } = usePreferences();
+
   return (
     <View className="flex-1 bg-slate-100">
+      {/* Today's Sri Lanka Fuel Prices Strip */}
+      <View className="bg-amber-50 border-b border-amber-200 py-2">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 14,
+            gap: 10,
+            alignItems: 'center',
+          }}
+        >
+          <Text className="text-[11px] font-extrabold text-[#0A1D37]">
+            {t('todaysPrices')}:
+          </Text>
+          {SRI_LANKA_FUEL_PRICES.map((fp) => (
+            <View
+              key={fp.label}
+              className="bg-white border border-amber-200 rounded-full px-2.5 py-0.5 flex-row items-center gap-1"
+            >
+              <Text className="text-[10px] font-bold text-slate-500">
+                {fp.label}
+              </Text>
+              <Text className="text-[10px] font-extrabold text-[#0A1D37]">
+                {fp.price}
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+
       {/* Sub-header */}
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-slate-100">
         <View className="flex-row items-center gap-1.5">
           <ArrowUpDown size={14} color="#0A1D37" />
           <Text className="text-xs font-bold text-[#0A1D37]">
-            Nearest first
+            {t('nearestFirst')}
           </Text>
         </View>
-        <Text className="text-xs text-slate-500">Sorted by distance</Text>
+        <Text className="text-xs text-slate-500">
+          {t('sortedByDistance')}
+        </Text>
       </View>
 
       <FlatList
@@ -170,11 +218,37 @@ export function StationList({
                 </View>
               </View>
 
-              {/* Right: Distance + Queue Badge + Time */}
+              {/* Right: Distance + Bookmark + Navigate + Queue Badge + Time */}
               <View className="items-end gap-1.5">
-                <Text className="text-sm font-extrabold text-[#0A1D37]">
-                  {item.distance_km.toFixed(1)} km
-                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-sm font-extrabold text-[#0A1D37]">
+                    {item.distance_km.toFixed(1)} km
+                  </Text>
+                  <Pressable
+                    onPress={() => toggleFavorite(item.id)}
+                    hitSlop={8}
+                    className="w-7 h-7 rounded-full bg-slate-100 items-center justify-center"
+                  >
+                    <Bookmark
+                      size={12}
+                      color={isFavorite(item.id) ? '#D97706' : '#64748B'}
+                      fill={isFavorite(item.id) ? '#F59E0B' : 'transparent'}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      openStationNavigation(
+                        item.latitude,
+                        item.longitude,
+                        userLocation
+                      )
+                    }
+                    hitSlop={8}
+                    className="w-7 h-7 rounded-full bg-[#0A1D37] items-center justify-center"
+                  >
+                    <Navigation size={12} color="#FFFFFF" />
+                  </Pressable>
+                </View>
 
                 <View
                   className={`${badgeBg} px-2.5 py-1 rounded-full flex-row items-center gap-1`}

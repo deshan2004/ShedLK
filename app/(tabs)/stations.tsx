@@ -1,23 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { List, Map as MapIcon } from 'lucide-react-native';
+import { List, Map as MapIcon, Search, X } from 'lucide-react-native';
 import { ShedLogo } from '@/src/components/ShedLogo';
 import { FilterBar } from '@/src/components/FilterBar';
 import { StationList } from '@/src/components/StationList';
 import { StationBottomSheet } from '@/src/components/StationBottomSheet';
 import { ReportModal } from '@/src/components/ReportModal';
 import { ShedManagerModal } from '@/src/components/ShedManagerModal';
+import { useAppAlert } from '@/src/context/AlertContext';
 import { useAuth } from '@/src/context/AuthContext';
 import { useLocation } from '@/src/hooks/useLocation';
 import { useNearbyStations } from '@/src/hooks/useNearbyStations';
 import type { FuelCompany, FuelType, Station } from '@/src/types/database';
 
 export default function StationsTabScreen() {
+  const { showAlert } = useAppAlert();
   const { user, profile } = useAuth();
   const { location } = useLocation();
-  const { stations, loading, refetch } = useNearbyStations(location, 25);
+  const { stations, loading, refetch } = useNearbyStations(location, 500);
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedFuel, setSelectedFuel] = useState<FuelType | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<FuelCompany | null>(
     null
@@ -37,9 +40,18 @@ export default function StationsTabScreen() {
         );
         if (!hasFuel) return false;
       }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        const matches =
+          station.name.toLowerCase().includes(q) ||
+          station.address.toLowerCase().includes(q) ||
+          station.city.toLowerCase().includes(q) ||
+          station.company.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
       return true;
     });
-  }, [stations, selectedCompany, selectedFuel]);
+  }, [stations, selectedCompany, selectedFuel, searchQuery]);
 
   const activeStation = useMemo(() => {
     if (!selectedStation) return null;
@@ -48,23 +60,28 @@ export default function StationsTabScreen() {
 
   const handleOpenReport = (station: Station) => {
     if (!user) {
-      Alert.alert(
-        'Sign In Required',
-        'Please sign in to submit live fuel and queue updates.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/(auth)/login') },
-        ]
-      );
+      showAlert({
+        title: 'Sign In Required',
+        message: 'Please sign in to submit live fuel and queue updates.',
+        variant: 'info',
+        actions: [
+          { label: 'Cancel', variant: 'secondary' },
+          {
+            label: 'Login',
+            variant: 'primary',
+            onPress: () => router.push('/(auth)/login'),
+          },
+        ],
+      });
       return;
     }
     setSelectedStation(station);
     setReportModalVisible(true);
   };
 
-  const handleOpenManager = (station: Station) => {
-    setSelectedStation(station);
-    setManagerModalVisible(true);
+  const handleOpenManager = (_station: Station) => {
+    setSelectedStation(null);
+    router.push('/(manager)');
   };
 
   return (
@@ -76,6 +93,22 @@ export default function StationsTabScreen() {
             size="sm"
             subtitle="Fuel Availability & Queue Tracker"
           />
+        </View>
+
+        <View className="flex-row items-center bg-white rounded-full px-3.5 h-10 mb-2.5">
+          <Search size={16} color="#64748B" />
+          <TextInput
+            className="flex-1 ml-2 text-sm text-slate-900"
+            placeholder="Search station or area (e.g. Kandy, Malabe)"
+            placeholderTextColor="#94A3B8"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery ? (
+            <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+              <X size={15} color="#64748B" />
+            </Pressable>
+          ) : null}
         </View>
 
         <View className="flex-row items-center justify-between">
@@ -116,6 +149,7 @@ export default function StationsTabScreen() {
 
       <StationList
         stations={filteredStations}
+        userLocation={location}
         selectedFuel={selectedFuel}
         refreshing={loading}
         onRefresh={refetch}
@@ -124,6 +158,7 @@ export default function StationsTabScreen() {
 
       <StationBottomSheet
         station={activeStation}
+        userLocation={location}
         isAssignedManager={
           Boolean(
             profile?.role === 'shed_manager' &&

@@ -22,11 +22,17 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ShedLK needs your location to find nearby fuel stations and verify community reports within 100m."
+        }
+      ],
       [
         "expo-splash-screen",
         {

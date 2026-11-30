@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   Text,
   TextInput,
@@ -16,18 +15,26 @@ import { StationList } from '@/src/components/StationList';
 import { StationBottomSheet } from '@/src/components/StationBottomSheet';
 import { ReportModal } from '@/src/components/ReportModal';
 import { ShedManagerModal } from '@/src/components/ShedManagerModal';
+import { useAppAlert } from '@/src/context/AlertContext';
 import { useAuth } from '@/src/context/AuthContext';
+import { usePreferences } from '@/src/context/PreferencesContext';
 import { useLocation } from '@/src/hooks/useLocation';
 import { useNearbyStations } from '@/src/hooks/useNearbyStations';
 import type { FuelCompany, FuelType, Station } from '@/src/types/database';
 
 export default function StationsScreen() {
+  const { showAlert } = useAppAlert();
   const { user, profile } = useAuth();
+  const { t } = usePreferences();
   const { location, refreshLocation } = useLocation();
-  const { stations, loading, refetch } = useNearbyStations(location, 25);
+  const { stations, loading, refetch } = useNearbyStations(location, 500);
 
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [searchQuery, setSearchQuery] = useState('');
+  const [focusRegion, setFocusRegion] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [selectedFuel, setSelectedFuel] = useState<FuelType | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<FuelCompany | null>(
     null
@@ -68,23 +75,62 @@ export default function StationsScreen() {
 
   const handleOpenReport = (station: Station) => {
     if (!user) {
-      Alert.alert(
-        'Sign In Required',
-        'Please sign in to submit live fuel and queue updates.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Login', onPress: () => router.push('/(auth)/login') },
-        ]
-      );
+      showAlert({
+        title: 'Sign In Required',
+        message: 'Please sign in to submit live fuel and queue updates.',
+        variant: 'info',
+        actions: [
+          { label: 'Cancel', variant: 'secondary' },
+          {
+            label: 'Login',
+            variant: 'primary',
+            onPress: () => router.push('/(auth)/login'),
+          },
+        ],
+      });
       return;
     }
     setSelectedStation(station);
     setReportModalVisible(true);
   };
 
-  const handleOpenManager = (station: Station) => {
-    setSelectedStation(station);
-    setManagerModalVisible(true);
+  const handleOpenManager = (_station: Station) => {
+    setSelectedStation(null);
+    router.push('/(manager)');
+  };
+
+  const handleSearchSubmit = async () => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setFocusRegion(location);
+      return;
+    }
+
+    if (filteredStations.length > 0) {
+      setFocusRegion({
+        latitude: filteredStations[0].latitude,
+        longitude: filteredStations[0].longitude,
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&countrycodes=lk&limit=1&q=${encodeURIComponent(
+          q
+        )}`,
+        { headers: { 'User-Agent': 'ShedLK/1.0' } }
+      );
+      const json = (await res.json()) as Array<{ lat: string; lon: string }>;
+      if (json.length > 0) {
+        setFocusRegion({
+          latitude: parseFloat(json[0].lat),
+          longitude: parseFloat(json[0].lon),
+        });
+      }
+    } catch {
+      // Ignore network errors on search pan
+    }
   };
 
   return (
@@ -92,10 +138,7 @@ export default function StationsScreen() {
       {/* Top Navy Header (Canva Pages 3 & 4) */}
       <View className="bg-[#0A1D37] pt-12 pb-3.5 px-4">
         <View className="flex-row items-center justify-between mb-3">
-          <ShedLogo
-            size="sm"
-            subtitle="Fuel Availability & Queue Tracker"
-          />
+          <ShedLogo size="sm" subtitle={t('tagline')} />
 
           <View className="relative">
             <Pressable
@@ -108,24 +151,32 @@ export default function StationsScreen() {
           </View>
         </View>
 
-        {viewMode === 'map' ? (
-          /* Map Header Search Bar */
-          <View className="flex-row items-center bg-white rounded-full px-3.5 h-10">
-            <Search size={16} color="#64748B" />
-            <TextInput
-              className="flex-1 ml-2 text-sm text-slate-900"
-              placeholder="Search station or area"
-              placeholderTextColor="#94A3B8"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery ? (
-              <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-                <X size={15} color="#64748B" />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : (
+        {/* Search Bar (Available in both Map & List) */}
+        <View className="flex-row items-center bg-white rounded-full px-3.5 h-10 mb-2">
+          <Search size={16} color="#64748B" />
+          <TextInput
+            className="flex-1 ml-2 text-sm text-slate-900"
+            placeholder={t('searchPlaceholder')}
+            placeholderTextColor="#94A3B8"
+            returnKeyType="search"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onSubmitEditing={handleSearchSubmit}
+          />
+          {searchQuery ? (
+            <Pressable
+              onPress={() => {
+                setSearchQuery('');
+                setFocusRegion(location);
+              }}
+              hitSlop={8}
+            >
+              <X size={15} color="#64748B" />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {viewMode === 'list' ? (
           /* List Header: Nearby stations + Updated live + Map|List Toggle */
           <View className="flex-row items-center justify-between mt-1">
             <View>
@@ -154,7 +205,7 @@ export default function StationsScreen() {
               </View>
             </View>
           </View>
-        )}
+        ) : null}
       </View>
 
       {/* Filter Bar */}
@@ -177,6 +228,7 @@ export default function StationsScreen() {
         <StationMap
           stations={filteredStations}
           userLocation={location}
+          focusRegion={focusRegion}
           selectedFuel={selectedFuel}
           onSelectStation={setSelectedStation}
           onSwitchToList={() => setViewMode('list')}
@@ -185,6 +237,7 @@ export default function StationsScreen() {
       ) : (
         <StationList
           stations={filteredStations}
+          userLocation={location}
           selectedFuel={selectedFuel}
           refreshing={loading}
           onRefresh={refetch}
@@ -195,6 +248,7 @@ export default function StationsScreen() {
       {/* Station Details Bottom Sheet */}
       <StationBottomSheet
         station={activeStation}
+        userLocation={location}
         isAssignedManager={
           Boolean(
             profile?.role === 'shed_manager' &&

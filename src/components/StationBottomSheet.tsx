@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
   BadgeCheck,
+  Bookmark,
   Clock,
   Fuel,
   MessageSquarePlus,
@@ -12,11 +13,13 @@ import {
   X,
 } from 'lucide-react-native';
 import { COMPANY_BADGE_COLORS, FUEL_TYPES } from '@/src/constants/fuel';
+import { usePreferences } from '@/src/context/PreferencesContext';
 import { openStationNavigation } from '@/src/utils/geo';
 import type { Station } from '@/src/types/database';
 
 interface StationBottomSheetProps {
   station: Station | null;
+  userLocation?: { latitude: number; longitude: number };
   isAssignedManager: boolean;
   onClose: () => void;
   onOpenReport: (station: Station) => void;
@@ -52,15 +55,18 @@ function formatUpdatedAt(isoDate?: string): string {
 
 export function StationBottomSheet({
   station,
+  userLocation,
   isAssignedManager,
   onClose,
   onOpenReport,
   onOpenManager,
 }: StationBottomSheetProps) {
+  const { isFavorite, toggleFavorite, t } = usePreferences();
   const snapPoints = useMemo(() => ['55%', '85%'], []);
 
   if (!station) return null;
 
+  const saved = isFavorite(station.id);
   const companyColors = COMPANY_BADGE_COLORS[station.company];
 
   return (
@@ -103,12 +109,26 @@ export function StationBottomSheet({
             </Text>
           </View>
 
-          <Pressable
-            onPress={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
-          >
-            <X size={16} color="#0A1D37" />
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => toggleFavorite(station.id)}
+              className={`w-8 h-8 rounded-full items-center justify-center ${
+                saved ? 'bg-amber-100' : 'bg-slate-100'
+              }`}
+            >
+              <Bookmark
+                size={16}
+                color={saved ? '#D97706' : '#0A1D37'}
+                fill={saved ? '#F59E0B' : 'transparent'}
+              />
+            </Pressable>
+            <Pressable
+              onPress={onClose}
+              className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+            >
+              <X size={16} color="#0A1D37" />
+            </Pressable>
+          </View>
         </View>
 
         {/* Navigate & Action Row */}
@@ -118,13 +138,15 @@ export function StationBottomSheet({
               openStationNavigation(
                 station.latitude,
                 station.longitude,
-                station.name
+                userLocation
               )
             }
             className="flex-1 bg-[#0A1D37] h-11 rounded-xl flex-row items-center justify-center gap-2"
           >
             <Navigation size={16} color="#FFFFFF" />
-            <Text className="text-white font-bold text-sm">Navigate</Text>
+            <Text className="text-white font-bold text-sm">
+              {t('navigate')}
+            </Text>
           </Pressable>
 
           <Pressable
@@ -133,7 +155,7 @@ export function StationBottomSheet({
           >
             <MessageSquarePlus size={16} color="#0A1D37" />
             <Text className="text-[#0A1D37] font-extrabold text-sm">
-              Update Status
+              {t('updateStatus')}
             </Text>
           </Pressable>
         </View>

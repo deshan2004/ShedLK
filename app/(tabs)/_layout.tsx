@@ -1,8 +1,11 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarChart3, Fuel, Map, User } from 'lucide-react-native';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -10,9 +13,10 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: '#0A1D37',
           borderTopColor: '#132B4C',
-          height: 66,
-          paddingBottom: 10,
+          height: 58 + Math.max(insets.bottom, 10),
+          paddingBottom: Math.max(insets.bottom, 10),
           paddingTop: 8,
+          paddingHorizontal: 10,
         },
         tabBarActiveTintColor: '#F59E0B',
         tabBarInactiveTintColor: '#CBD5E1',

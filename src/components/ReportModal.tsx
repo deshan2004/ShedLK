@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,6 +11,7 @@ import {
 import * as Location from 'expo-location';
 import { MapPin, X } from 'lucide-react-native';
 import { FUEL_TYPES, QUEUE_LEVELS } from '@/src/constants/fuel';
+import { useAppAlert } from '@/src/context/AlertContext';
 import { isSupabaseConfigured, supabase } from '@/src/lib/supabase';
 import { GEOFENCE_RADIUS_METERS, isWithinGeofence } from '@/src/utils/geo';
 import type { FuelType, QueueLevel, Station } from '@/src/types/database';
@@ -29,6 +29,7 @@ export function ReportModal({
   onClose,
   onSuccess,
 }: ReportModalProps) {
+  const { showAlert } = useAppAlert();
   const [fuelType, setFuelType] = useState<FuelType>('Petrol 92');
   const [isAvailable, setIsAvailable] = useState(true);
   const [queueLevel, setQueueLevel] = useState<QueueLevel>('Short (5-15 mins)');
@@ -38,10 +39,12 @@ export function ReportModal({
 
   const handleSubmit = async () => {
     if (!isSupabaseConfigured) {
-      Alert.alert(
-        'Preview Mode',
-        'Connect your Supabase project in .env to submit live geofenced reports.'
-      );
+      showAlert({
+        title: 'Preview Mode',
+        message:
+          'Connect your Supabase project in .env to submit live geofenced reports.',
+        variant: 'info',
+      });
       return;
     }
 
@@ -49,10 +52,12 @@ export function ReportModal({
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert(
-          'Location Required',
-          'Please enable GPS location so ShedLK can verify you are at the fuel station.'
-        );
+        showAlert({
+          title: 'Location Required',
+          message:
+            'Please enable GPS location so ShedLK can verify you are at the fuel station.',
+          variant: 'geofence',
+        });
         return;
       }
 
@@ -69,10 +74,11 @@ export function ReportModal({
       );
 
       if (!geofence.allowed) {
-        Alert.alert(
-          'Too Far From Station',
-          `You are ${geofence.distanceMeters}m away from ${station.name}. To prevent fake reports, you must be within ${GEOFENCE_RADIUS_METERS}m of the station to submit an update.`
-        );
+        showAlert({
+          title: 'Too Far From Station',
+          message: `You are ${geofence.distanceMeters}m away from ${station.name}. To prevent fake reports, you must be within ${GEOFENCE_RADIUS_METERS}m of the station to submit an update.`,
+          variant: 'geofence',
+        });
         return;
       }
 
@@ -86,13 +92,29 @@ export function ReportModal({
       });
 
       if (error) {
-        Alert.alert('Submission Failed', error.message);
+        showAlert({
+          title: 'Submission Failed',
+          message: error.message,
+          variant: 'error',
+        });
         return;
       }
 
-      Alert.alert('Thank you!', 'Live station status updated.');
-      onSuccess();
-      onClose();
+      showAlert({
+        title: 'Report Published!',
+        message: 'Live station status has been updated for everyone nearby.',
+        variant: 'success',
+        actions: [
+          {
+            label: 'Done',
+            variant: 'primary',
+            onPress: () => {
+              onSuccess();
+              onClose();
+            },
+          },
+        ],
+      });
     } finally {
       setSubmitting(false);
     }

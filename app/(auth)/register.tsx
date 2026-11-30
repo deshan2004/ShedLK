@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,45 +11,84 @@ import {
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import {
+  Building2,
   ChevronLeft,
   Eye,
   EyeOff,
+  FileBadge,
+  IdCard,
   Lock,
   Mail,
+  MapPin,
   Phone,
   Store,
   User,
 } from 'lucide-react-native';
 import { ShedLogo } from '@/src/components/ShedLogo';
+import { StationLocationPicker } from '@/src/components/StationLocationPicker';
+import { FUEL_COMPANIES } from '@/src/constants/fuel';
+import { useAppAlert } from '@/src/context/AlertContext';
 import { isSupabaseConfigured, supabase } from '@/src/lib/supabase';
-import type { UserRole } from '@/src/types/database';
+import type { FuelCompany, UserRole } from '@/src/types/database';
 
 export default function RegisterScreen() {
+  const { showAlert } = useAppAlert();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole>('user');
+  const [stationCompany, setStationCompany] = useState<FuelCompany>('CEYPETCO');
+  const [stationName, setStationName] = useState('');
+  const [stationCity, setStationCity] = useState('');
+  const [stationLat, setStationLat] = useState<number | null>(null);
+  const [stationLng, setStationLng] = useState<number | null>(null);
+  const [dealerId, setDealerId] = useState('');
+  const [managerNic, setManagerNic] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleRegister = async () => {
     if (!fullName.trim() || !email.trim() || !password) {
-      Alert.alert(
-        'Missing details',
-        'Please fill in your name, email, and password.'
-      );
+      showAlert({
+        title: 'Missing Details',
+        message: 'Please fill in your name, email, and password.',
+        variant: 'warning',
+      });
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Weak password', 'Password must be at least 6 characters.');
+      showAlert({
+        title: 'Weak Password',
+        message: 'Password must be at least 6 characters.',
+        variant: 'warning',
+      });
+      return;
+    }
+    if (
+      selectedRole === 'shed_manager' &&
+      (!stationName.trim() ||
+        !stationCity.trim() ||
+        !dealerId.trim() ||
+        !managerNic.trim() ||
+        stationLat === null ||
+        stationLng === null)
+    ) {
+      showAlert({
+        title: 'Shed Manager Details Required',
+        message:
+          'Please fill in Station Name, City, Dealer ID, NIC, and tap on the map to pin your exact station location.',
+        variant: 'warning',
+      });
       return;
     }
     if (!isSupabaseConfigured) {
-      Alert.alert(
-        'Supabase Not Configured',
-        'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file first.'
-      );
+      showAlert({
+        title: 'Supabase Not Configured',
+        message:
+          'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file first.',
+        variant: 'error',
+      });
       return;
     }
 
@@ -64,40 +102,84 @@ export default function RegisterScreen() {
             full_name: fullName.trim(),
             phone: phone.trim(),
             requested_role: selectedRole,
+            ...(selectedRole === 'shed_manager'
+              ? {
+                  station_company: stationCompany,
+                  station_name: stationName.trim(),
+                  station_city: stationCity.trim(),
+                  station_latitude: stationLat,
+                  station_longitude: stationLng,
+                  dealer_registration_id: dealerId.trim(),
+                  manager_nic: managerNic.trim(),
+                }
+              : {}),
           },
         },
       });
 
       if (error) {
-        Alert.alert('Registration failed', error.message);
+        showAlert({
+          title: 'Registration Failed',
+          message: error.message,
+          variant: 'error',
+        });
         return;
       }
 
       if (selectedRole === 'shed_manager') {
-        Alert.alert(
-          'Account Created',
-          'Your account is ready! Shed Manager verification and station assignment are approved by an admin in Supabase.',
-          [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
-        );
+        showAlert({
+          title: 'Account Created',
+          message:
+            'Your account is ready! Shed Manager verification and station assignment will be approved by an admin.',
+          variant: 'success',
+          actions: [
+            {
+              label: 'Continue to ShedLK',
+              variant: 'primary',
+              onPress: () => router.replace('/(tabs)'),
+            },
+          ],
+        });
         return;
       }
 
       if (data.session) {
-        router.replace('/(tabs)');
+        showAlert({
+          title: 'Welcome to ShedLK!',
+          message: 'Your account has been created successfully.',
+          variant: 'success',
+          actions: [
+            {
+              label: 'Explore Stations',
+              variant: 'primary',
+              onPress: () => router.replace('/(tabs)'),
+            },
+          ],
+        });
       } else {
-        Alert.alert(
-          'Verify your email',
-          'Check your inbox to confirm your email address, then sign in.',
-          [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }]
-        );
+        showAlert({
+          title: 'Verify Your Email',
+          message:
+            'Check your inbox to confirm your email address, then sign in.',
+          variant: 'info',
+          actions: [
+            {
+              label: 'Go to Login',
+              variant: 'primary',
+              onPress: () => router.replace('/(auth)/login'),
+            },
+          ],
+        });
       }
     } catch (err) {
-      Alert.alert(
-        'Connection Error',
-        err instanceof Error
-          ? err.message
-          : 'Could not reach Supabase. Check your internet connection and .env keys.'
-      );
+      showAlert({
+        title: 'Connection Error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Could not reach Supabase. Check your internet connection and .env keys.',
+        variant: 'error',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -193,6 +275,9 @@ export default function RegisterScreen() {
               className="flex-1 ml-2.5 text-slate-900 text-sm"
               placeholder="Min. 6 characters"
               placeholderTextColor="#94A3B8"
+              keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'default'}
+              autoCapitalize="none"
+              autoCorrect={false}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
@@ -254,6 +339,115 @@ export default function RegisterScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {/* Extra Verification Questions for Shed Manager */}
+          {selectedRole === 'shed_manager' ? (
+            <View className="mt-5 pt-4 border-t border-slate-200">
+              <Text className="text-[#0A1D37] font-extrabold text-xs mb-3">
+                Shed Manager Verification Details
+              </Text>
+
+              <Text className="text-[#0A1D37] font-semibold text-xs mb-1.5">
+                Fuel Company
+              </Text>
+              <View className="flex-row flex-wrap gap-1.5 mb-3.5">
+                {FUEL_COMPANIES.map((company) => {
+                  const active = stationCompany === company;
+                  return (
+                    <Pressable
+                      key={company}
+                      onPress={() => setStationCompany(company)}
+                      className={`px-3 py-1.5 rounded-lg border ${
+                        active
+                          ? 'bg-[#0A1D37] border-[#0A1D37]'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          active ? 'text-white' : 'text-slate-700'
+                        }`}
+                      >
+                        {company}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text className="text-[#0A1D37] font-semibold text-xs mb-1.5">
+                Station Name
+              </Text>
+              <View className="flex-row items-center border border-slate-200 rounded-xl px-3.5 h-11 bg-slate-50 mb-3.5">
+                <Building2 size={17} color="#64748B" />
+                <TextInput
+                  className="flex-1 ml-2.5 text-slate-900 text-sm"
+                  placeholder="e.g. CEYPETCO Malabe Filling Station"
+                  placeholderTextColor="#94A3B8"
+                  autoCorrect={false}
+                  value={stationName}
+                  onChangeText={setStationName}
+                />
+              </View>
+
+              <Text className="text-[#0A1D37] font-semibold text-xs mb-1.5">
+                Station City / Area
+              </Text>
+              <View className="flex-row items-center border border-slate-200 rounded-xl px-3.5 h-11 bg-slate-50 mb-3.5">
+                <MapPin size={17} color="#64748B" />
+                <TextInput
+                  className="flex-1 ml-2.5 text-slate-900 text-sm"
+                  placeholder="e.g. Malabe, Kandy, Galle"
+                  placeholderTextColor="#94A3B8"
+                  autoCorrect={false}
+                  value={stationCity}
+                  onChangeText={setStationCity}
+                />
+              </View>
+
+              <Text className="text-[#0A1D37] font-semibold text-xs mb-1.5">
+                Dealer / Station Registration ID
+              </Text>
+              <View className="flex-row items-center border border-slate-200 rounded-xl px-3.5 h-11 bg-slate-50 mb-3.5">
+                <FileBadge size={17} color="#64748B" />
+                <TextInput
+                  className="flex-1 ml-2.5 text-slate-900 text-sm"
+                  placeholder="e.g. CPC-MLB-042"
+                  placeholderTextColor="#94A3B8"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={dealerId}
+                  onChangeText={setDealerId}
+                />
+              </View>
+
+              <Text className="text-[#0A1D37] font-semibold text-xs mb-1.5">
+                Manager NIC Number
+              </Text>
+              <View className="flex-row items-center border border-slate-200 rounded-xl px-3.5 h-11 bg-slate-50">
+                <IdCard size={17} color="#64748B" />
+                <TextInput
+                  className="flex-1 ml-2.5 text-slate-900 text-sm"
+                  placeholder="e.g. 199512345678 or 951234567V"
+                  placeholderTextColor="#94A3B8"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={managerNic}
+                  onChangeText={setManagerNic}
+                />
+              </View>
+
+              <StationLocationPicker
+                cityQuery={stationCity}
+                latitude={stationLat}
+                longitude={stationLng}
+                onSelectLocation={(lat, lng) => {
+                  setStationLat(lat);
+                  setStationLng(lng);
+                }}
+              />
+            </View>
+          ) : null}
         </View>
 
         {/* Register CTA */}

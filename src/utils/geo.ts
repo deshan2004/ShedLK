@@ -46,17 +46,21 @@ export function isWithinGeofence(
 }
 
 /**
- * Opens Google Maps (or Apple Maps fallback on iOS if Google Maps is unavailable) for turn-by-turn navigation.
+ * Opens Google Maps (or Apple Maps / web fallback) with turn-by-turn directions
+ * from the user's current coordinates to the selected fuel station.
  */
 export async function openStationNavigation(
   latitude: number,
   longitude: number,
-  label?: string
+  origin?: { latitude: number; longitude: number }
 ): Promise<void> {
-  const encodedLabel = encodeURIComponent(label ?? 'Fuel Station');
+  const originParam = origin
+    ? `${origin.latitude},${origin.longitude}`
+    : '';
+
   const googleMapsUrl =
     Platform.OS === 'ios'
-      ? `comgooglemaps://?daddr=${latitude},${longitude}&directionsmode=driving`
+      ? `comgooglemaps://?${originParam ? `saddr=${originParam}&` : ''}daddr=${latitude},${longitude}&directionsmode=driving`
       : `google.navigation:q=${latitude},${longitude}`;
 
   const canOpenGoogle = await Linking.canOpenURL(googleMapsUrl);
@@ -65,6 +69,15 @@ export async function openStationNavigation(
     return;
   }
 
-  const webUrl = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&destination_place_id=${encodedLabel}`;
+  if (Platform.OS === 'ios') {
+    const appleMapsUrl = `maps://?${originParam ? `saddr=${originParam}&` : ''}daddr=${latitude},${longitude}&dirflg=d`;
+    const canOpenApple = await Linking.canOpenURL(appleMapsUrl);
+    if (canOpenApple) {
+      await Linking.openURL(appleMapsUrl);
+      return;
+    }
+  }
+
+  const webUrl = `https://www.google.com/maps/dir/?api=1&${originParam ? `origin=${originParam}&` : ''}destination=${latitude},${longitude}&travelmode=driving`;
   await Linking.openURL(webUrl);
 }
