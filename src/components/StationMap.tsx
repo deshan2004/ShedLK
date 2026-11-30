@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Crosshair, Fuel, List, Map as MapIcon } from 'lucide-react-native';
 import { getStationMarkerColor, MARKER_HEX } from '@/src/constants/fuel';
@@ -13,6 +13,23 @@ interface StationMapProps {
   onSelectStation: (station: Station) => void;
   onSwitchToList: () => void;
   onRecenter: () => Promise<Coordinates>;
+}
+
+function LegendPin({ color }: { color: string }) {
+  return (
+    <View className="items-center">
+      <View
+        style={{ backgroundColor: color }}
+        className="w-5 h-5 rounded-full items-center justify-center"
+      >
+        <Fuel size={10} color="#FFFFFF" strokeWidth={2.5} />
+      </View>
+      <View
+        style={{ borderTopColor: color }}
+        className="w-0 h-0 border-l-[3.5px] border-r-[3.5px] border-t-[5px] border-l-transparent border-r-transparent -mt-0.5"
+      />
+    </View>
+  );
 }
 
 export function StationMap({
@@ -42,7 +59,7 @@ export function StationMap({
     <View className="flex-1 relative">
       <MapView
         ref={mapRef}
-        provider={PROVIDER_GOOGLE}
+        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
         style={{ flex: 1 }}
         showsUserLocation
         showsMyLocationButton={false}
@@ -102,9 +119,9 @@ export function StationMap({
       </View>
 
       {/* Floating Legend Card (Bottom-Left) */}
-      <View className="absolute bottom-4 left-3 bg-white/95 rounded-2xl p-3 shadow-md border border-slate-200 gap-2 max-w-[190px]">
-        <View className="flex-row items-center gap-2">
-          <View className="w-3 h-3 rounded-full bg-green-600" />
+      <View className="absolute bottom-4 left-3 bg-white/95 rounded-2xl p-3 shadow-md border border-slate-200 gap-2 max-w-[195px]">
+        <View className="flex-row items-center gap-2.5">
+          <LegendPin color="#16A34A" />
           <View>
             <Text className="text-[11px] font-bold text-[#0A1D37]">
               Available
@@ -115,8 +132,8 @@ export function StationMap({
           </View>
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <View className="w-3 h-3 rounded-full bg-yellow-500" />
+        <View className="flex-row items-center gap-2.5">
+          <LegendPin color="#EAB308" />
           <View>
             <Text className="text-[11px] font-bold text-[#0A1D37]">Queue</Text>
             <Text className="text-[9px] text-slate-500">
@@ -125,8 +142,8 @@ export function StationMap({
           </View>
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <View className="w-3 h-3 rounded-full bg-red-600" />
+        <View className="flex-row items-center gap-2.5">
+          <LegendPin color="#DC2626" />
           <View>
             <Text className="text-[11px] font-bold text-[#0A1D37]">
               Out of stock

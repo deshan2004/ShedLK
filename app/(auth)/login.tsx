@@ -35,17 +35,27 @@ export default function LoginScreen() {
     }
 
     setSubmitting(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    setSubmitting(false);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (error) {
-      Alert.alert('Login failed', error.message);
-      return;
+      if (error) {
+        Alert.alert('Login failed', error.message);
+        return;
+      }
+      router.replace('/(tabs)');
+    } catch (err) {
+      Alert.alert(
+        'Connection Error',
+        err instanceof Error
+          ? err.message
+          : 'Could not reach Supabase. Check your internet connection and .env keys.'
+      );
+    } finally {
+      setSubmitting(false);
     }
-    router.replace('/(tabs)');
   };
 
   const handleGooglePress = () => {

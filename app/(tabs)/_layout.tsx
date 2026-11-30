@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Map, User } from 'lucide-react-native';
+import { BarChart3, Fuel, Map, User } from 'lucide-react-native';
 
 export default function TabLayout() {
   return (
@@ -10,12 +10,12 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: '#0A1D37',
           borderTopColor: '#132B4C',
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 66,
+          paddingBottom: 10,
+          paddingTop: 8,
         },
         tabBarActiveTintColor: '#F59E0B',
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarInactiveTintColor: '#CBD5E1',
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
@@ -25,8 +25,24 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Stations',
+          title: 'Map',
           tabBarIcon: ({ color, size }) => <Map size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="stations"
+        options={{
+          title: 'Stations',
+          tabBarIcon: ({ color, size }) => <Fuel size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Reports',
+          tabBarIcon: ({ color, size }) => (
+            <BarChart3 size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen

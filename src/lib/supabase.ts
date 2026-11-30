@@ -8,7 +8,9 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 export const isSupabaseConfigured =
   supabaseUrl.startsWith('https://') &&
   !supabaseUrl.includes('YOUR_PROJECT_REF') &&
-  supabaseAnonKey.length > 20;
+  supabaseAnonKey.length > 20 &&
+  !supabaseAnonKey.includes('PASTE_YOUR_') &&
+  !supabaseAnonKey.includes('YOUR_SUPABASE_');
 
 export const supabase = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',

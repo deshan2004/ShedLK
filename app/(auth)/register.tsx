@@ -55,41 +55,51 @@ export default function RegisterScreen() {
     }
 
     setSubmitting(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: fullName.trim(),
-          phone: phone.trim(),
-          requested_role: selectedRole,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            phone: phone.trim(),
+            requested_role: selectedRole,
+          },
         },
-      },
-    });
-    setSubmitting(false);
+      });
 
-    if (error) {
-      Alert.alert('Registration failed', error.message);
-      return;
-    }
+      if (error) {
+        Alert.alert('Registration failed', error.message);
+        return;
+      }
 
-    if (selectedRole === 'shed_manager') {
+      if (selectedRole === 'shed_manager') {
+        Alert.alert(
+          'Account Created',
+          'Your account is ready! Shed Manager verification and station assignment are approved by an admin in Supabase.',
+          [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
+        );
+        return;
+      }
+
+      if (data.session) {
+        router.replace('/(tabs)');
+      } else {
+        Alert.alert(
+          'Verify your email',
+          'Check your inbox to confirm your email address, then sign in.',
+          [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }]
+        );
+      }
+    } catch (err) {
       Alert.alert(
-        'Account Created',
-        'Your account is ready! Shed Manager verification and station assignment are approved by an admin in Supabase.',
-        [{ text: 'Continue', onPress: () => router.replace('/(tabs)') }]
+        'Connection Error',
+        err instanceof Error
+          ? err.message
+          : 'Could not reach Supabase. Check your internet connection and .env keys.'
       );
-      return;
-    }
-
-    if (data.session) {
-      router.replace('/(tabs)');
-    } else {
-      Alert.alert(
-        'Verify your email',
-        'Check your inbox to confirm your email address, then sign in.',
-        [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }]
-      );
+    } finally {
+      setSubmitting(false);
     }
   };
 

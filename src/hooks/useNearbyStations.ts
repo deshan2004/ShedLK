@@ -129,8 +129,12 @@ export function useNearbyStations(
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
+    const channelName = `shedlk-live-updates-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}`;
+
     const channel = supabase
-      .channel('shedlk-live-updates')
+      .channel(channelName)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'fuel_status' },
