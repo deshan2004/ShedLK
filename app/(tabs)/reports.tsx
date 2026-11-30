@@ -58,8 +58,14 @@ export default function ReportsScreen() {
 
   return (
     <View className="flex-1 bg-slate-100">
-      <View className="bg-[#0A1D37] pt-12 pb-4 px-4">
+      <View className="bg-[#0A1D37] pt-14 pb-6 px-5 rounded-b-[28px]">
         <ShedLogo size="sm" subtitle="Live Community Reports" />
+        <View className="flex-row items-center gap-1.5 mt-2">
+          <View className="w-2 h-2 rounded-full bg-green-500" />
+          <Text className="text-slate-300 text-xs font-medium">
+            100m geofence verified updates
+          </Text>
+        </View>
       </View>
 
       {loading && reports.length === 0 ? (
@@ -70,12 +76,12 @@ export default function ReportsScreen() {
         <FlatList
           data={reports}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 14, gap: 10 }}
+          contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}
           refreshControl={
             <RefreshControl refreshing={loading} onRefresh={fetchReports} />
           }
           ListEmptyComponent={
-            <View className="bg-white rounded-2xl p-6 border border-slate-200 items-center mt-4">
+            <View className="bg-white/95 rounded-3xl p-6 border border-white shadow-sm items-center mt-4">
               <Fuel size={28} color="#F59E0B" />
               <Text className="text-sm font-bold text-[#0A1D37] mt-2">
                 No community reports yet
@@ -87,7 +93,7 @@ export default function ReportsScreen() {
             </View>
           }
           renderItem={({ item }) => (
-            <View className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+            <View className="bg-white/95 rounded-2xl p-4 border border-white shadow-sm">
               <View className="flex-row items-center justify-between mb-1.5">
                 <Text className="text-sm font-extrabold text-[#0A1D37] flex-1 mr-2">
                   {item.stations?.name ?? 'Fuel Station'}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MapView, { Marker, UrlTile } from 'react-native-maps';
+import { BlurView } from 'expo-blur';
 import { Crosshair, Fuel, List, Map as MapIcon } from 'lucide-react-native';
 import { getStationMarkerColor, MARKER_HEX } from '@/src/constants/fuel';
 import type { FuelType, Station } from '@/src/types/database';
@@ -123,64 +124,76 @@ export function StationMap({
         })}
       </MapView>
 
-      {/* Floating Map | List Toggle Pill (Top-Left) */}
-      <View className="absolute top-3 left-3 flex-row bg-white rounded-full p-1 shadow-md border border-slate-200">
-        <View className="bg-[#0A1D37] px-3.5 py-1.5 rounded-full flex-row items-center gap-1.5">
-          <MapIcon size={14} color="#FFFFFF" />
-          <Text className="text-white text-xs font-bold">Map</Text>
-        </View>
-        <Pressable
-          onPress={onSwitchToList}
-          className="px-3.5 py-1.5 rounded-full flex-row items-center gap-1.5"
-        >
-          <List size={14} color="#0A1D37" />
-          <Text className="text-[#0A1D37] text-xs font-bold">List</Text>
-        </Pressable>
+      {/* Floating Frosted Glass Map | List Toggle Pill (Top-Left) */}
+      <View className="absolute top-3 left-3 rounded-full overflow-hidden shadow-lg border border-white/70 bg-white/75">
+        <BlurView intensity={65} tint="light" className="flex-row p-1">
+          <View className="bg-[#0A1D37] px-3.5 py-1.5 rounded-full flex-row items-center gap-1.5">
+            <MapIcon size={14} color="#FFFFFF" />
+            <Text className="text-white text-xs font-bold">Map</Text>
+          </View>
+          <Pressable
+            onPress={onSwitchToList}
+            className="px-3.5 py-1.5 rounded-full flex-row items-center gap-1.5 active:opacity-70"
+          >
+            <List size={14} color="#0A1D37" />
+            <Text className="text-[#0A1D37] text-xs font-bold">List</Text>
+          </Pressable>
+        </BlurView>
       </View>
 
-      {/* Floating Legend Card (Bottom-Left) */}
-      <View className="absolute bottom-4 left-3 bg-white/95 rounded-2xl p-3 shadow-md border border-slate-200 gap-2 max-w-[195px]">
-        <View className="flex-row items-center gap-2.5">
-          <LegendPin color="#16A34A" />
-          <View>
-            <Text className="text-[11px] font-bold text-[#0A1D37]">
-              Available
-            </Text>
-            <Text className="text-[9px] text-slate-500">
-              No or short queue
-            </Text>
+      {/* Floating Frosted Glass Legend Card (Bottom-Left) */}
+      <View className="absolute bottom-4 left-3 rounded-2xl overflow-hidden shadow-lg border border-white/70 bg-white/75 max-w-[195px]">
+        <BlurView intensity={65} tint="light" className="p-3 gap-2">
+          <View className="flex-row items-center gap-2.5">
+            <LegendPin color="#16A34A" />
+            <View>
+              <Text className="text-[11px] font-bold text-[#0A1D37]">
+                Available
+              </Text>
+              <Text className="text-[9px] text-slate-600">
+                No or short queue
+              </Text>
+            </View>
           </View>
-        </View>
 
-        <View className="flex-row items-center gap-2.5">
-          <LegendPin color="#EAB308" />
-          <View>
-            <Text className="text-[11px] font-bold text-[#0A1D37]">Queue</Text>
-            <Text className="text-[9px] text-slate-500">
-              Medium or long queue
-            </Text>
+          <View className="flex-row items-center gap-2.5">
+            <LegendPin color="#EAB308" />
+            <View>
+              <Text className="text-[11px] font-bold text-[#0A1D37]">
+                Queue
+              </Text>
+              <Text className="text-[9px] text-slate-600">
+                Medium or long queue
+              </Text>
+            </View>
           </View>
-        </View>
 
-        <View className="flex-row items-center gap-2.5">
-          <LegendPin color="#DC2626" />
-          <View>
-            <Text className="text-[11px] font-bold text-[#0A1D37]">
-              Out of stock
-            </Text>
-            <Text className="text-[9px] text-slate-500">
-              Currently unavailable
-            </Text>
+          <View className="flex-row items-center gap-2.5">
+            <LegendPin color="#DC2626" />
+            <View>
+              <Text className="text-[11px] font-bold text-[#0A1D37]">
+                Out of stock
+              </Text>
+              <Text className="text-[9px] text-slate-600">
+                Currently unavailable
+              </Text>
+            </View>
           </View>
-        </View>
+        </BlurView>
       </View>
 
-      {/* Floating Recenter Button (Bottom-Right) */}
+      {/* Floating Frosted Glass Recenter Button (Bottom-Right) */}
       <Pressable
         onPress={handleRecenter}
-        className="absolute bottom-4 right-3 w-12 h-12 rounded-full bg-white items-center justify-center shadow-md border border-slate-200 active:bg-slate-100"
+        className="absolute bottom-4 right-3 w-12 h-12 rounded-full overflow-hidden shadow-lg border border-white/70 bg-white/80 active:scale-95"
       >
-        <Crosshair size={22} color="#0A1D37" />
+        <BlurView
+          intensity={65}
+          tint="light"
+          className="flex-1 items-center justify-center"
+        >
+          <Crosshair size={22} color="#0A1D37" />
+        </BlurView>
       </Pressable>
     </View>
   );

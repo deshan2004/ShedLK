@@ -133,31 +133,31 @@ export function StationBottomSheet({
 
         {/* Navigate & Action Row */}
         <View className="flex-row gap-2.5 mb-4">
-          <Pressable
-            onPress={() =>
-              openStationNavigation(
-                station.latitude,
-                station.longitude,
-                userLocation
-              )
-            }
-            className="flex-1 bg-[#0A1D37] h-11 rounded-xl flex-row items-center justify-center gap-2"
-          >
-            <Navigation size={16} color="#FFFFFF" />
-            <Text className="text-white font-bold text-sm">
-              {t('navigate')}
-            </Text>
-          </Pressable>
+            <Pressable
+              onPress={() =>
+                openStationNavigation(
+                  station.latitude,
+                  station.longitude,
+                  userLocation
+                )
+              }
+              className="flex-1 bg-[#0A1D37] h-11 rounded-xl flex-row items-center justify-center gap-2 active:scale-[0.98]"
+            >
+              <Navigation size={16} color="#FFFFFF" />
+              <Text className="text-white font-bold text-sm">
+                {t('navigate')}
+              </Text>
+            </Pressable>
 
-          <Pressable
-            onPress={() => onOpenReport(station)}
-            className="flex-1 bg-amber-500 h-11 rounded-xl flex-row items-center justify-center gap-2"
-          >
-            <MessageSquarePlus size={16} color="#0A1D37" />
-            <Text className="text-[#0A1D37] font-extrabold text-sm">
-              {t('updateStatus')}
-            </Text>
-          </Pressable>
+            <Pressable
+              onPress={() => onOpenReport(station)}
+              className="flex-1 bg-amber-500 h-11 rounded-xl flex-row items-center justify-center gap-2 active:scale-[0.98]"
+            >
+              <MessageSquarePlus size={16} color="#0A1D37" />
+              <Text className="text-[#0A1D37] font-extrabold text-sm">
+                {t('updateStatus')}
+              </Text>
+            </Pressable>
         </View>
 
         {/* Shed Manager Dedicated Action */}

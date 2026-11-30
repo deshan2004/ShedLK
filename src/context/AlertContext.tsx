@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
 import {
   AlertCircle,
   AlertTriangle,
@@ -138,11 +139,16 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
       >
         <Animated.View
           style={{ opacity: opacityAnim }}
-          className="flex-1 bg-[#061224]/70 items-center justify-center px-6"
+          className="flex-1 bg-[#061224]/55 items-center justify-center px-6"
         >
+          <BlurView
+            intensity={22}
+            tint="dark"
+            style={{ position: 'absolute', inset: 0 }}
+          />
           <Animated.View
             style={{ transform: [{ scale: scaleAnim }] }}
-            className="w-full max-w-[360px] bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 items-center"
+            className="w-full max-w-[360px] bg-white/95 rounded-3xl p-6 shadow-2xl border border-white/80 items-center"
           >
             {/* Glowing Icon Badge */}
             <View

@@ -163,7 +163,7 @@ export function StationList({
           return (
             <Pressable
               onPress={() => onSelectStation(item)}
-              className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex-row items-center justify-between active:bg-slate-50"
+              className="bg-white/95 rounded-3xl p-4 border border-white shadow-sm flex-row items-center justify-between active:scale-[0.99]"
             >
               {/* Left: Circular Company Badge + Info */}
               <View className="flex-row items-center flex-1 mr-2">

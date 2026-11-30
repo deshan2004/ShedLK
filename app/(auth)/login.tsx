@@ -210,17 +210,6 @@ export default function LoginScreen() {
               Continue with Google
             </Text>
           </Pressable>
-
-          {/* Skip to Map as Guest */}
-          <Pressable
-            onPress={() => router.replace('/(tabs)')}
-            className="items-center mt-5"
-            hitSlop={8}
-          >
-            <Text className="text-slate-400 text-xs font-medium">
-              Continue browsing stations without signing in →
-            </Text>
-          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

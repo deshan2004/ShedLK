@@ -170,8 +170,8 @@ export default function ManagerDashboardScreen() {
           </View>
         ) : (
           <>
-            {/* Station Overview Card */}
-            <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex-row items-center justify-between mb-3.5">
+            {/* Station Overview Glass Card */}
+            <View className="bg-white/95 rounded-3xl p-4 border border-white/80 shadow-md flex-row items-center justify-between mb-3.5">
               <View className="flex-row items-center flex-1 mr-2">
                 <View className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-50 items-center justify-center mr-3">
                   <Text className="text-[10px] font-extrabold text-red-600 text-center">
@@ -240,7 +240,7 @@ export default function ManagerDashboardScreen() {
                   <Pressable
                     key={fuelType}
                     onPress={() => router.push('/(manager)/update-stock')}
-                    className="w-[31.5%] bg-white rounded-xl p-2.5 border border-slate-200 items-center shadow-sm"
+                    className="w-[31.5%] bg-white/95 rounded-2xl p-2.5 border border-white/80 items-center shadow-sm active:scale-95"
                   >
                     <Fuel size={20} color="#0A1D37" />
                     <Text

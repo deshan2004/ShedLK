@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { BlurView } from 'expo-blur';
 import { MapPin, X } from 'lucide-react-native';
 import { FUEL_TYPES, QUEUE_LEVELS } from '@/src/constants/fuel';
 import { useAppAlert } from '@/src/context/AlertContext';
@@ -122,8 +123,13 @@ export function ReportModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <View className="flex-1 bg-black/50 justify-end">
-        <View className="bg-white rounded-t-3xl p-6 max-h-[85%]">
+      <View className="flex-1 bg-[#061224]/55 justify-end">
+        <BlurView
+          intensity={20}
+          tint="dark"
+          style={{ position: 'absolute', inset: 0 }}
+        />
+        <View className="bg-white/95 rounded-t-3xl p-6 max-h-[85%] border-t border-white/80">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-lg font-extrabold text-[#0A1D37]">
               Report Live Status
